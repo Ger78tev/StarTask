@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Tablero{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4">
+    <h1 class="h2 fw-bold">Tablero</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <span class="text-muted">Bienvenido, {{ session.usuario.nombre }}</span>
+    </div>
+</div>
+
+<!-- Estadísticas -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Proyectos Activos
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_proyectos }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-project-diagram fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Total Tareas
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_tareas }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Tareas Completadas
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ tareas_completadas }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Miembros del Equipo
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_usuarios }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Proyectos Recientes -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Proyectos Recientes</h6>
+            </div>
+            <div class="card-body">
+                {% if proyectos_recientes %}
+                    <div class="list-group list-group-flush">
+                        {% for proyecto in proyectos_recientes %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ proyecto.nombre }}</h6>
+                                <small>{{ proyecto.fecha_creacion.strftime('%d/%m/%Y') }}</small>
+                            </div>
+                            <p class="mb-1 text-muted small">{{ proyecto.descripcion[:100] }}...</p>
+                            <small class="text-primary">Líder: {{ proyecto.lider_nombre }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">No hay proyectos activos.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Mis Tareas -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    {% if session.usuario.rol == 'Colaborador' %}Mis Tareas{% else %}Tareas Recientes{% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if mis_tareas %}
+                    <div class="list-group list-group-flush">
+                        {% for tarea in mis_tareas %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ tarea.titulo }}</h6>
+                                <span class="badge bg-{% if tarea.estado == 'completada' %}success{% else %}warning{% endif %}">
+                                    {{ tarea.estado|replace('_', ' ')|title }}
+                                </span>
+                            </div>
+                            <p class="mb-1 text-muted small">{{ tarea.descripcion[:100] }}...</p>
+                            <small class="text-muted">Proyecto: {{ tarea.proyecto_nombre }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">
+                        {% if session.usuario.rol == 'Colaborador' %}
+                            No tienes tareas asignadas.
+                        {% else %}
+                            No hay tareas recientes.
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

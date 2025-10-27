@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Proyectos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Gestión de Proyectos</h1>
+    {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoProyectoModal">
+        <i class="fas fa-plus me-2"></i>Nuevo Proyecto
+    </button>
+    {% endif %}
+</div>
+
+<!-- Lista de Proyectos -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            {% if session.usuario.rol == 'Colaborador' %}Proyectos Asignados{% else %}Todos los Proyectos{% endif %}
+        </h6>
+    </div>
+    <div class="card-body">
+        {% if proyectos %}
+        <div class="row">
+            {% for proyecto in proyectos %}
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ proyecto.nombre }}</h5>
+                        <p class="card-text text-muted">{{ proyecto.descripcion[:100] }}{% if proyecto.descripcion|length > 100 %}...{% endif %}</p>
+                        <div class="mb-3">
+                            <small class="text-muted">Líder: {{ proyecto.lider_nombre }}</small>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-primary">{{ proyecto.estado|title }}</span>
+                            <div class="btn-group">
+                                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editarProyectoModal{{ proyecto.id }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+                                <a href="{{ url_for('proyecto.eliminar_proyecto', id=proyecto.id) }}" class="btn btn-outline-danger btn-sm"
+                                   onclick="return confirm('¿Estás seguro de eliminar este proyecto?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Editar Proyecto -->
+            <div class="modal fade" id="editarProyectoModal{{ proyecto.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Editar Proyecto</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form method="POST" action="{{ url_for('proyecto.editar_proyecto', id=proyecto.id) }}">
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre del Proyecto</label>
+                                    <input type="text" class="form-control" name="nombre" value="{{ proyecto.nombre }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Descripción</label>
+                                    <textarea class="form-control" name="descripcion" rows="3">{{ proyecto.descripcion }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No hay proyectos activos</h5>
+            {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+            <p class="text-muted">Crea el primer proyecto para comenzar</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoProyectoModal">
+                <i class="fas fa-plus me-2"></i>Crear Primer Proyecto
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Nuevo Proyecto -->
+<div class="modal fade" id="nuevoProyectoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Crear Nuevo Proyecto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('proyecto.crear_proyecto') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Proyecto</label>
+                        <input type="text" class="form-control" name="nombre" placeholder="Ej: Desarrollo Web Corporativo" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" name="descripcion" rows="3" placeholder="Describe los objetivos del proyecto..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear Proyecto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

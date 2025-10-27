@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Tareas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Gestión de Tareas</h1>
+    {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevaTareaModal">
+        <i class="fas fa-plus me-2"></i>Nueva Tarea
+    </button>
+    {% endif %}
+</div>
+
+<!-- Lista de Tareas -->
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            {% if session.usuario.rol == 'Colaborador' %}Mis Tareas Asignadas{% else %}Todas las Tareas{% endif %}
+        </h6>
+    </div>
+    <div class="card-body">
+        {% if tareas %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Descripción</th>
+                        <th>Proyecto</th>
+                        <th>Asignado a</th>
+                        <th>Estado</th>
+                        <th>Prioridad</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tarea in tareas %}
+                    <tr>
+                        <td>
+                            <strong>{{ tarea.titulo }}</strong>
+                        </td>
+                        <td>
+                            <small class="text-muted">{{ tarea.descripcion[:80] }}{% if tarea.descripcion|length > 80 %}...{% endif %}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">{{ tarea.proyecto_nombre }}</span>
+                        </td>
+                        <td>
+                            <small>{{ tarea.asignado_nombre }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if tarea.estado == 'completada' %}success{% elif tarea.estado == 'en_progreso' %}warning{% else %}secondary{% endif %}">
+                                {{ tarea.estado|replace('_', ' ')|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if tarea.prioridad == 'alta' %}danger{% elif tarea.prioridad == 'media' %}warning{% else %}info{% endif %}">
+                                {{ tarea.prioridad|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#cambiarEstadoModal{{ tarea.id }}">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                                
+                                {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+                                <a href="{{ url_for('tarea.eliminar_tarea', id=tarea.id) }}" 
+                                   class="btn btn-outline-danger"
+                                   onclick="return confirm('¿Estás seguro de eliminar esta tarea?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Modal Cambiar Estado -->
+                    <div class="modal fade" id="cambiarEstadoModal{{ tarea.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-sm">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Cambiar Estado</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('tarea.editar_tarea', id=tarea.id) }}">
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Estado de la Tarea</label>
+                                            <select class="form-select" name="estado" required>
+                                                <option value="pendiente" {% if tarea.estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                                                <option value="en_progreso" {% if tarea.estado == 'en_progreso' %}selected{% endif %}>En Progreso</option>
+                                                <option value="completada" {% if tarea.estado == 'completada' %}selected{% endif %}>Completada</option>
+                                            </select>
+                                        </div>
+                                        <small class="text-muted">Tarea: {{ tarea.titulo }}</small>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Actualizar Estado</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">
+                {% if session.usuario.rol == 'Colaborador' %}
+                    No tienes tareas asignadas
+                {% else %}
+                    No hay tareas creadas
+                {% endif %}
+            </h5>
+            {% if session.usuario.rol in ['Administrador', 'Líder de Proyecto'] %}
+            <p class="text-muted">Crea la primera tarea para comenzar</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevaTareaModal">
+                <i class="fas fa-plus me-2"></i>Crear Primera Tarea
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Nueva Tarea -->
+<div class="modal fade" id="nuevaTareaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Crear Nueva Tarea</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tarea.crear_tarea') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Título de la Tarea</label>
+                        <input type="text" class="form-control" name="titulo" 
+                               placeholder="Ej: Diseñar interfaz de usuario" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" name="descripcion" rows="3" 
+                                  placeholder="Describe los detalles de la tarea..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Proyecto</label>
+                                <select class="form-select" name="id_proyecto" required>
+                                    <option value="">Seleccionar proyecto...</option>
+                                    {% for proyecto in proyectos %}
+                                    <option value="{{ proyecto.id }}">{{ proyecto.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Asignar a</label>
+                                <select class="form-select" name="id_asignado" required>
+                                    <option value="">Seleccionar usuario...</option>
+                                    {% for usuario in usuarios %}
+                                    <option value="{{ usuario.id }}">{{ usuario.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear Tarea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
